@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact — Mycha Shem C. Jimenea</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #030c03;
+      --bg2:        #071007;
+      --bg3:        #0a160a;
+      --green:      #00ff41;
+      --green2:     #00c832;
+      --green-dim:  #0d3d0d;
+      --green-glow: rgba(0,255,65,.15);
+      --amber:      #ffb300;
+      --red:        #ff4040;
+      --ok:         #00ff41;
+      --text:       #c8ffc8;
+      --muted:      #4a7a4a;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Share Tech Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* scanlines */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 9999;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,.15) 2px, rgba(0,0,0,.15) 4px
+      );
+    }
+
+    #matrix-canvas {
+      position: fixed; inset: 0; z-index: 0;
+      opacity: .05; pointer-events: none;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(3,12,3,.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--green-dim);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 4vw; height: 60px;
+    }
+
+    .terminal-prompt {
+      display: flex; align-items: center; gap: .4rem;
+      font-size: .82rem;
+    }
+    .prompt-user { color: var(--green); }
+    .prompt-at   { color: var(--muted); }
+    .prompt-host { color: var(--amber); }
+    .prompt-path { color: var(--muted); }
+    .prompt-sym  { color: var(--green); animation: blink 1.2s step-start infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    nav ul { list-style: none; display: flex; gap: 2rem; }
+    nav a {
+      text-decoration: none; font-size: .78rem;
+      color: var(--muted); letter-spacing: .05em;
+      transition: color .2s, text-shadow .2s;
+    }
+    nav a::before { content: './'; color: var(--green-dim); }
+    nav a:hover, nav a.active {
+      color: var(--green); text-shadow: 0 0 10px var(--green);
+    }
+
+    /* ── PAGE LAYOUT ── */
+    main {
+      position: relative; z-index: 1;
+      display: grid; grid-template-columns: 1fr 1.4fr;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* ── LEFT PANEL ── */
+    .left-panel {
+      background: var(--bg2);
+      border-right: 1px solid var(--green-dim);
+      padding: 4vw 3vw;
+      display: flex; flex-direction: column; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .left-panel::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 40% 50%, rgba(0,255,65,.05) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .panel-label {
+      font-size: .62rem; color: var(--muted);
+      letter-spacing: .22em; margin-bottom: 1.6rem;
+    }
+
+    .panel-heading {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.4rem, 2.8vw, 2.2rem);
+      font-weight: 900; line-height: 1.15;
+      color: var(--green);
+      text-shadow: 0 0 18px rgba(0,255,65,.35);
+      margin-bottom: 1.2rem;
+    }
+    .panel-heading span { color: var(--amber); }
+
+    .panel-desc {
+      font-size: .83rem; color: var(--muted);
+      line-height: 1.8; max-width: 340px;
+      margin-bottom: 2.5rem;
+    }
+
+    /* SVG logo / media */
+    .panel-logo {
+      width: 130px; height: 130px;
+      animation: float 6s ease-in-out infinite;
+      margin-bottom: 2rem;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+
+    .contact-info { display: flex; flex-direction: column; gap: .85rem; }
+    .contact-info-row {
+      display: flex; align-items: flex-start; gap: .75rem;
+      font-size: .8rem; color: var(--muted);
+    }
+    .ci-icon { color: var(--green); flex-shrink: 0; }
+
+    /* ── RIGHT PANEL (form) ── */
+    .form-panel {
+      background: var(--bg3);
+      padding: 4vw 4vw;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    /* Terminal window chrome */
+    .terminal-window {
+      border: 1px solid var(--green-dim);
+      box-shadow: 0 0 30px rgba(0,255,65,.06);
+      animation: slideIn .9s ease both;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .terminal-titlebar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--green-dim);
+      padding: .6rem 1rem;
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .tbar-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .tbar-dot.red  { background: #ff5f56; }
+    .tbar-dot.amber{ background: #ffbd2e; }
+    .tbar-dot.green{ background: #27c93f; }
+    .tbar-title {
+      font-size: .7rem; color: var(--muted);
+      letter-spacing: .1em; margin-left: .5rem;
+    }
+
+    .terminal-body { padding: 2rem 2rem 2.5rem; }
+
+    .form-heading {
+      font-family: 'Orbitron', monospace;
+      font-size: 1rem; font-weight: 700;
+      color: var(--green); letter-spacing: .04em;
+      margin-bottom: .3rem;
+    }
+    .form-subtext {
+      font-size: .72rem; color: var(--muted);
+      margin-bottom: 1.8rem;
+    }
+    .form-subtext span { color: var(--red); }
+
+    /* ── FORM FIELDS ── */
+    .inquiry-form { display: flex; flex-direction: column; gap: 1.2rem; }
+
+    .field-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+    }
+
+    .field { display: flex; flex-direction: column; gap: .3rem; }
+
+    label {
+      font-size: .65rem; color: var(--muted);
+      letter-spacing: .12em; text-transform: uppercase;
+    }
+    label .req { color: var(--red); margin-left: 2px; }
+
+    input, select, textarea {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .85rem;
+      background: var(--bg);
+      color: var(--green);
+      border: 1px solid var(--green-dim);
+      padding: .65rem .9rem;
+      width: 100%;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      border-radius: 0;
+      caret-color: var(--green);
+    }
+    input::placeholder, textarea::placeholder {
+      color: var(--green-dim); opacity: 1;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(0,255,65,.12),
+                  inset 0 0 12px rgba(0,255,65,.04);
+    }
+
+    /* valid / invalid visual feedback */
+    input:not(:placeholder-shown):valid,
+    textarea:not(:placeholder-shown):valid {
+      border-color: var(--green2);
+    }
+    input:not(:placeholder-shown):invalid,
+    textarea:not(:placeholder-shown):invalid {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px rgba(255,64,64,.1);
+    }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a7a4a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      padding-right: 2.5rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    select option { background: var(--bg2); color: var(--text); }
+
+    textarea { resize: vertical; min-height: 100px; line-height: 1.65; }
+
+    .hint {
+      font-size: .63rem; color: var(--green-dim);
+      letter-spacing: .04em;
+    }
+
+    /* ── SUBMIT ── */
+    .btn-submit {
+      align-self: flex-start;
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: var(--green); color: var(--bg);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .82rem; font-weight: 700;
+      letter-spacing: .1em;
+      padding: .7rem 1.6rem;
+      border: none; cursor: pointer;
+      transition: box-shadow .2s, transform .2s;
+      margin-top: .4rem;
+    }
+    .btn-submit:hover {
+      box-shadow: 0 0 22px rgba(0,255,65,.65);
+      transform: translateY(-2px);
+    }
+    .btn-submit:disabled {
+      opacity: .5; cursor: not-allowed; transform: none;
+    }
+
+    /* ── SUCCESS ── */
+    #success-msg {
+      display: none;
+      border: 1px solid var(--green);
+      background: rgba(0,255,65,.05);
+      padding: 1rem 1.2rem;
+      font-size: .82rem; color: var(--green);
+      line-height: 1.7; margin-top: .8rem;
+    }
+    #success-msg strong { display: block; font-size: .9rem; margin-bottom: .2rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--green-dim);
+      padding: 1.4rem 4vw;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .7rem; color: var(--muted);
+    }
+    footer a { color: var(--green); text-decoration: none; }
+    footer a:hover { text-shadow: 0 0 8px var(--green); }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      .left-panel { border-right: none; border-bottom: 1px solid var(--green-dim); padding: 3rem 8vw; }
+      .form-panel { padding: 3rem 8vw; }
+    }
+    @media (max-width: 540px) {
+      .field-row { grid-template-columns: 1fr; }
+      .btn-submit { width: 100%; justify-content: center; }
+      nav ul { gap: 1.1rem; }
+      footer { flex-direction: column; gap: .4rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="matrix-canvas" aria-hidden="true"></canvas>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="terminal-prompt" aria-label="Terminal prompt">
+    <span class="prompt-user">mycha</span>
+    <span class="prompt-at">@</span>
+    <span class="prompt-host">cyberdev</span>
+    <span class="prompt-path">:~/contact</span>
+    <span class="prompt-sym">$_</span>
+  </div>
+  <nav aria-label="Primary navigation">
+    <ul>
+      <li><a href="index.html">home</a></li>
+      <li><a href="index.html#skills">skills</a></li>
+      <li><a href="contact.html" class="active">contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<!-- ══ MAIN ══ -->
+<main>
+
+  <!-- LEFT INFO PANEL -->
+  <div class="left-panel" aria-hidden="true">
+    <p class="panel-label">// OPEN CHANNEL</p>
+    <h2 class="panel-heading">Send a<br><span>secure</span><br>message.</h2>
+    <p class="panel-desc">
+      Fill out the inquiry form. I'll get back to you within one business day.
+    </p>
+
+    <!--
+      ══════════════════════════════════════════════
+      OPTIMIZED MEDIA EMBED — SVG logo
+      External file reference with inline fallback.
+      SVG: vector, lossless, ~1-5 KB, scales to any
+      resolution without blurring or rasterization.
+      ══════════════════════════════════════════════
+    -->
+    <img
+      class="panel-logo"
+      src="images/logo.svg"
+      alt="Mycha Jimenea cybersecurity shield logo"
+      width="130" height="130"
+      onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';"
+    >
+    <!-- Inline SVG fallback if external file is missing -->
+    <svg id="logo-fallback" class="panel-logo" viewBox="0 0 140 140"
+         xmlns="http://www.w3.org/2000/svg"
+         role="img" aria-label="Cybersecurity shield logo"
+         style="display:none;">
+      <defs>
+        <radialGradient id="rg2" cx="50%" cy="40%" r="55%">
+          <stop offset="0%" stop-color="#00ff41" stop-opacity=".2"/>
+          <stop offset="100%" stop-color="#030c03" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="g2">
+          <feGaussianBlur stdDeviation="2" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <polygon points="70,8 122,38 122,102 70,132 18,102 18,38"
+               fill="url(#rg2)" stroke="#00ff41" stroke-width="1" opacity=".5"/>
+      <polygon points="70,22 108,44 108,96 70,118 32,96 32,44"
+               fill="none" stroke="#00c832" stroke-width=".8" opacity=".35"/>
+      <path d="M70 36 L91 45 L91 67 Q91 82 70 90 Q49 82 49 67 L49 45 Z"
+            fill="none" stroke="#00ff41" stroke-width="1.5" filter="url(#g2)"/>
+      <rect x="62" y="64" width="16" height="12" rx="2"
+            fill="none" stroke="#00ff41" stroke-width="1.3"/>
+      <path d="M65 64 Q65 57 70 57 Q75 57 75 64"
+            fill="none" stroke="#00ff41" stroke-width="1.3"/>
+      <circle cx="70" cy="69.5" r="2" fill="#00ff41"/>
+      <path d="M6 6 L18 6 M6 6 L6 18"          stroke="#0d3d0d" stroke-width="1.8" fill="none"/>
+      <path d="M134 6 L122 6 M134 6 L134 18"    stroke="#0d3d0d" stroke-width="1.8" fill="none"/>
+      <path d="M6 134 L18 134 M6 134 L6 122"    stroke="#0d3d0d" stroke-width="1.8" fill="none"/>
+      <path d="M134 134 L122 134 M134 134 L134 122" stroke="#0d3d0d" stroke-width="1.8" fill="none"/>
+    </svg>
+
+    <div class="contact-info">
+      <div class="contact-info-row">
+        <span class="ci-icon">📍</span>
+        <span>Bunawan, Agusan del Sur, Philippines</span>
+      </div>
+      <div class="contact-info-row">
+        <span class="ci-icon">🐱</span>
+        <span>github.com/Mycha-git</span>
+      </div>
+      <div class="contact-info-row">
+        <span class="ci-icon">🕐</span>
+        <span>Mon–Fri, 8AM–6PM PST</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT FORM PANEL -->
+  <section class="form-panel" aria-labelledby="form-heading">
+
+    <div class="terminal-window" role="region" aria-label="Service inquiry form terminal">
+
+      <!-- Fake terminal title bar -->
+      <div class="terminal-titlebar" aria-hidden="true">
+        <span class="tbar-dot red"></span>
+        <span class="tbar-dot amber"></span>
+        <span class="tbar-dot green"></span>
+        <span class="tbar-title">inquiry_form.sh — bash</span>
+      </div>
+
+      <div class="terminal-body">
+
+        <h2 class="form-heading" id="form-heading">Service Inquiry Form</h2>
+        <p class="form-subtext">
+          Fields marked <span>*</span> are required. Run validation before transmitting.
+        </p>
+
+        <form id="inquiry-form" class="inquiry-form" novalidate
+              aria-label="Service inquiry form">
+
+          <!-- ROW 1: Name + Email -->
+          <div class="field-row">
+
+            <div class="field">
+              <label for="full-name">
+                Full Name <span class="req" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="text"
+                id="full-name"
+                name="full_name"
+                placeholder="e.g. Maria Santos"
+                required
+                pattern="[A-Za-z\s]{3,}"
+                title="Letters and spaces only — minimum 3 characters"
+                autocomplete="name"
+                aria-describedby="name-hint"
+              >
+              <span class="hint" id="name-hint">&gt; letters &amp; spaces, min 3 chars</span>
+            </div>
+
+            <div class="field">
+              <label for="email">
+                Email Address <span class="req" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="name@domain.com"
+                required
+                title="Enter a valid email address"
+                autocomplete="email"
+                aria-describedby="email-hint"
+              >
+              <span class="hint" id="email-hint">&gt; HTML5 validates format</span>
+            </div>
+
+          </div>
+
+          <!-- ROW 2: Phone + Date -->
+          <div class="field-row">
+
+            <div class="field">
+              <label for="contact-number">
+                Contact Number <span class="req" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="tel"
+                id="contact-number"
+                name="contact_number"
+                placeholder="09171234567"
+                required
+                pattern="09[0-9]{9}"
+                title="Philippine mobile format: 09XXXXXXXXX (11 digits)"
+                autocomplete="tel"
+                maxlength="11"
+                aria-describedby="tel-hint"
+              >
+              <span class="hint" id="tel-hint">&gt; format: 09XXXXXXXXX</span>
+            </div>
+
+            <div class="field">
+              <label for="service-date">
+                Preferred Service Date <span class="req" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="date"
+                id="service-date"
+                name="service_date"
+                required
+                title="Select a preferred appointment date"
+                aria-describedby="date-hint"
+              >
+              <span class="hint" id="date-hint">&gt; select preferred date</span>
+            </div>
+
+          </div>
+
+          <!-- Service Type -->
+          <div class="field">
+            <label for="service-type">
+              Service Type <span class="req" aria-hidden="true">*</span>
+            </label>
+            <select
+              id="service-type"
+              name="service_type"
+              required
+              title="Select the service you are inquiring about"
+              aria-describedby="service-hint"
+            >
+              <option value="" disabled selected>-- select_service --</option>
+              <option value="cybersecurity">Cybersecurity Consultation</option>
+              <option value="web">Web Development</option>
+              <option value="network">Network Assessment</option>
+              <option value="pentest">Penetration Testing</option>
+              <option value="other">Other / General Inquiry</option>
+            </select>
+            <span class="hint" id="service-hint">&gt; choose relevant service type</span>
+          </div>
+
+          <!-- Message -->
+          <div class="field">
+            <label for="message">
+              Message <span class="req" aria-hidden="true">*</span>
+            </label>
+            <textarea
+              id="message"
+              name="message"
+              rows="4"
+              placeholder="&gt; describe your project or inquiry..."
+              required
+              minlength="10"
+              title="Provide a message of at least 10 characters"
+              aria-describedby="msg-hint"
+            ></textarea>
+            <span class="hint" id="msg-hint">&gt; min. 10 characters</span>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" class="btn-submit" id="submit-btn">
+            TRANSMIT INQUIRY
+            <span aria-hidden="true">&#8594;</span>
+          </button>
+
+          <!-- Success feedback -->
+          <div id="success-msg" role="alert" aria-live="polite">
+            <strong>✅ TRANSMISSION SUCCESSFUL</strong>
+            Your inquiry has been received. I'll respond within one business day.
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <p>Connect:&nbsp;
+    <a href="https://github.com/Mycha-git" target="_blank" rel="noopener">github.com/Mycha-git</a>
+  </p>
+  <p>&copy; 2025 Mycha Shem C. Jimenea &nbsp;|&nbsp; <a href="index.html">Home</a></p>
+</footer>
+
+<!-- ══ SCRIPTS ══ -->
+<script>
+  /* ─────────────────────────────────────────────────────────
+   * HTML5 CLIENT-SIDE FORM VALIDATION
+   *
+   * 1. `required`  — blocks submission if field is empty
+   * 2. `pattern`   — regex must match before submission
+   * 3. `type`      — email/date/tel trigger built-in checks
+   * 4. checkValidity() — programmatic Constraint Validation API
+   * ───────────────────────────────────────────────────────── */
+  const form       = document.getElementById('inquiry-form');
+  const successMsg = document.getElementById('success-msg');
+  const submitBtn  = document.getElementById('submit-btn');
+
+  // Set min date = today
+  document.getElementById('service-date').min = new Date().toISOString().split('T')[0];
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      form.reportValidity(); // show browser native tooltips
+      return;
+    }
+    // Simulate async submit
+    submitBtn.textContent = 'TRANSMITTING...';
+    submitBtn.disabled = true;
+    setTimeout(() => {
+      successMsg.style.display = 'block';
+      form.reset();
+      submitBtn.textContent = 'TRANSMIT INQUIRY →';
+      submitBtn.disabled = false;
+      successMsg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 900);
+  });
+
+  /* Matrix rain */
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  const chars = '01アイウエオCYBERSECURITY';
+  const sz = 13;
+  let drops = Array(Math.floor(window.innerWidth / sz)).fill(1);
+  setInterval(() => {
+    ctx.fillStyle = 'rgba(3,12,3,.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `${sz}px 'Share Tech Mono', monospace`;
+    drops.forEach((y, i) => {
+      ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * sz, y * sz);
+      if (y * sz > canvas.height && Math.random() > .975) drops[i] = 0;
+      drops[i]++;
+    });
+  }, 55);
+</script>
+
+</body>
+</html>
